@@ -1,6 +1,6 @@
 ---
-description: "Review loop: review-and-fix the current branch until a round brings no new Critical/Important findings"
-argument-hint: "[MAX_ITERATIONS]"
+description: "Review loop: review-and-fix the current branch until a round brings nothing worth fixing"
+argument-hint: "[MAX_ITERATIONS] [defer-minor]"
 hide-from-slash-command-tool: "true"
 ---
 
@@ -9,11 +9,22 @@ hide-from-slash-command-tool: "true"
 Start a Ralph loop that runs the `review-loop` skill once per iteration:
 
 ```!
-max="$ARGUMENTS"
-max="${max:-4}"
-case "$max" in
-  *[!0-9]*|'') echo "rl: max iterations must be a whole number, got: '$max'" >&2; exit 1 ;;
-esac
+args="$ARGUMENTS"
+max=""
+prompt="Use the review-loop skill for one round."
+defer=""
+for arg in $args; do
+  case "$arg" in
+    defer-minor)
+      if [ -n "$defer" ]; then echo "rl: defer-minor given twice" >&2; exit 1; fi
+      defer=1; prompt="$prompt Defer all Minor findings." ;;
+    *[!0-9]*) echo "rl: unknown argument '$arg' (expected [MAX_ITERATIONS] [defer-minor])" >&2; exit 1 ;;
+    *)
+      if [ -n "$max" ]; then echo "rl: max iterations given twice: '$max' and '$arg'" >&2; exit 1; fi
+      max="$arg" ;;
+  esac
+done
+max="${max:-5}"
 
 # Locate the ralph-loop plugin wherever it was installed from. Install paths
 # carry the version (and for some sources a commit hash), so never hard-code.
@@ -32,9 +43,9 @@ if [ -z "$setup" ]; then
   exit 1
 fi
 
-"$setup" --max-iterations "$max" --completion-promise REVIEW_CONVERGED "Use the review-loop skill for one round."
+"$setup" --max-iterations "$max" --completion-promise REVIEW_CONVERGED "$prompt"
 ```
 
 Please work on the task. When you try to exit, the Ralph loop will feed the SAME PROMPT back to you for the next iteration. You'll see your previous work in files, git history and `REVIEW_NOTES.md`, allowing you to iterate and improve.
 
-CRITICAL RULE: you may ONLY output `<promise>REVIEW_CONVERGED</promise>` when the review-loop skill's convergence condition is completely and unequivocally TRUE: a full round brought no new Critical or Important findings. Do not output a false promise to escape the loop, even if you think you're stuck or should exit for other reasons. The loop is designed to continue until genuine convergence or the iteration limit.
+CRITICAL RULE: you may ONLY output `<promise>REVIEW_CONVERGED</promise>` when the review-loop skill's convergence condition is completely and unequivocally TRUE: a full round brought no findings marked FIX. Do not output a false promise to escape the loop, even if you think you're stuck or should exit for other reasons. The loop is designed to continue until genuine convergence or the iteration limit.
