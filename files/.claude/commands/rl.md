@@ -13,7 +13,10 @@ args="$ARGUMENTS"
 max=""
 prompt="Use the review-loop skill for one round."
 defer=""
-for arg in $args; do
+# Split via command substitution: bash and zsh both word-split that, while
+# zsh leaves an unquoted $args whole. set -f keeps a stray * from globbing.
+set -f
+for arg in $(printf '%s' "$args"); do
   case "$arg" in
     defer-minor)
       if [ -n "$defer" ]; then echo "rl: defer-minor given twice" >&2; exit 1; fi

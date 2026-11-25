@@ -26,10 +26,10 @@ Each round:
 2. Use superpowers:receiving-code-review to triage each finding:
    - FIX: Critical and Important findings, and Minor findings worth to fix now. A Minor finding is worth to fix now when another reviewer would likely raise it again, when it hides an important detail, or when the code is better not used without the fix, especially when the fix is small.
    - REJECT: give the reason.
-   - DEFER: the remaining Minor findings.
-   - If the loop prompt says "Defer all Minor findings.", FIX only Critical and Important findings and DEFER every Minor one.
+   - DEFER: the remaining Minor findings, and any Minor finding that returns after a Minor fix for it in an earlier round (so small fixes cannot chase each other until the round limit).
+   - If the loop prompt or the user asks to defer all Minor findings (e.g. "Defer all Minor findings."), FIX only Critical and Important findings and DEFER every Minor one.
 3. Apply the fixes and run the tests. Append each REJECT and DEFER to `REVIEW_NOTES.md`. Also append each FIX with its round number and severity, so a finding that returns can be recognised.
 4. Decide how the loop goes on:
-   - No finding was marked FIX this round: use superpowers:verification-before-completion, then output `<promise>REVIEW_CONVERGED</promise>`. Any fix, Minor ones included, sends the changed files through another round of review.
+   - No finding was marked FIX this round: use superpowers:verification-before-completion, then output `<promise>REVIEW_CONVERGED</promise>`. Any fix, Minor ones included, sends the changed files through another round of review; REJECTed and DEFERred findings do not block convergence.
    - A Critical finding that was already fixed in an earlier round comes back (it has survived two rounds): cancel the loop and report it to the user instead of fixing it again. Cancelling means deleting `.claude/ralph-loop.local.md` (what `/cancel-ralph` does); ending the turn without that only starts the next round.
    - Otherwise: start the next round.
