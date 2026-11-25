@@ -90,10 +90,13 @@ need. code-vm forbids a profile from shipping `.claude/settings.json` and
 **`review-loop` skill** — `files/.claude/skills/review-loop/SKILL.md` →
 `~/.claude/skills/review-loop/SKILL.md`. One round of review-and-fix on the
 current branch: request a review (superpowers:requesting-code-review), triage
-(superpowers:receiving-code-review), fix only Critical/Important findings,
-record decisions in `REVIEW_NOTES.md` at the repo root (working state, never
-committed), and emit `<promise>REVIEW_CONVERGED</promise>` once a round brings
-nothing new.
+(superpowers:receiving-code-review), fix Critical/Important findings and the
+Minor ones it judges *worth to fix now* (likely to be raised again, hiding an
+important detail, or better not used unfixed, especially when the fix is
+small), defer the other Minor findings, record decisions in `REVIEW_NOTES.md`
+at the repo root (working state, never committed), and emit
+`<promise>REVIEW_CONVERGED</promise>` once a round brings nothing to fix. Every
+fix, Minor ones included, is reviewed again in the next round.
 
 The reviewer runs as a subagent, and subagents run in the background. The
 Ralph stop hook fires as soon as the turn ends, so a round that dispatched the
@@ -109,12 +112,16 @@ does; merely ending the turn starts the next round.
 Starts a [Ralph loop](https://github.com/anthropics/claude-plugins-official/tree/main/plugins/ralph-loop)
 in the current session with the prompt fixed to *"Use the review-loop skill for
 one round."* and the completion promise fixed to `REVIEW_CONVERGED`, so the
-loop ends when the skill reports convergence. The only argument is the maximum
-number of iterations, default 4:
+loop ends when the skill reports convergence. Both arguments are optional and
+may come in any order: the maximum number of iterations (default 5) and
+`defer-minor`, which appends *"Defer all Minor findings."* to the prompt so
+every Minor finding is deferred instead of judged:
 
 ```
-/rl        # up to 4 rounds
-/rl 8      # up to 8 rounds
+/rl                  # up to 5 rounds
+/rl 8                # up to 8 rounds
+/rl defer-minor      # up to 5 rounds, Minor findings only deferred
+/rl 8 defer-minor    # up to 8 rounds, Minor findings only deferred
 ```
 
 The command is named `/rl` rather than `/review-loop` because user skills are
