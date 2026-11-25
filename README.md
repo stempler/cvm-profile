@@ -120,8 +120,8 @@ every Minor finding is deferred instead of judged:
 ```
 /rl                  # up to 5 rounds
 /rl 8                # up to 8 rounds
-/rl defer-minor      # up to 5 rounds, Minor findings only deferred
-/rl 8 defer-minor    # up to 8 rounds, Minor findings only deferred
+/rl defer-minor      # up to 5 rounds, every Minor finding deferred
+/rl 8 defer-minor    # up to 8 rounds, every Minor finding deferred
 ```
 
 The command is named `/rl` rather than `/review-loop` because user skills are
