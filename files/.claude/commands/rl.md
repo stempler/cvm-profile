@@ -9,24 +9,33 @@ hide-from-slash-command-tool: "true"
 Start a Ralph loop that runs the `review-loop` skill once per iteration:
 
 ```!
-args="$ARGUMENTS"
+# The arguments are pasted into this script as text; a quoted heredoc keeps
+# quotes, $(...) and backticks in them literal instead of running them.
+args=$(cat <<'RL_ARGS'
+$ARGUMENTS
+RL_ARGS
+)
 max=""
 prompt="Use the review-loop skill for one round."
 defer=""
 # Split via command substitution: bash and zsh both word-split that, while
-# zsh leaves an unquoted $args whole. set -f keeps a stray * from globbing.
-set -f
+# zsh leaves an unquoted $args whole. bash would also glob the words, so
+# noglob is on for the loop only (the plugin lookup below needs globbing).
+set -o noglob
 for arg in $(printf '%s' "$args"); do
   case "$arg" in
     defer-minor)
       if [ -n "$defer" ]; then echo "rl: defer-minor given twice" >&2; exit 1; fi
       defer=1; prompt="$prompt Defer all Minor findings." ;;
     *[!0-9]*) echo "rl: unknown argument '$arg' (expected [MAX_ITERATIONS] [defer-minor])" >&2; exit 1 ;;
+    # ralph-loop reads 0 as unlimited and a leading zero as octal.
+    0*) echo "rl: max iterations must be 1 or more without leading zeros, got: '$arg'" >&2; exit 1 ;;
     *)
       if [ -n "$max" ]; then echo "rl: max iterations given twice: '$max' and '$arg'" >&2; exit 1; fi
       max="$arg" ;;
   esac
 done
+set +o noglob
 max="${max:-5}"
 
 # Locate the ralph-loop plugin wherever it was installed from. Install paths
