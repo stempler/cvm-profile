@@ -30,7 +30,7 @@
 ### Task 1: `/rl` argument parsing and texts
 
 **Files:**
-- Modify: `files/.claude/commands/rl.md` (frontmatter, bash block lines 11–36, CRITICAL RULE line 40)
+- Modify: `files/.claude/commands/rl.md` (frontmatter, the ```` ```! ```` bash block, CRITICAL RULE)
 - Test: scratch script (not committed) that extracts the ```` ```! ```` block, substitutes `$ARGUMENTS`, and runs it with `HOME` pointing to a temp dir containing `.claude/plugins/installed_plugins.json` → a fake `ralph-loop@x` install whose `scripts/setup-ralph-loop.sh` prints its arguments.
 
 - [ ] **Step 1: Write the test script** covering:
@@ -40,7 +40,7 @@
   - `"8 defer-minor"` and `"defer-minor 8"` → max 8, opt-out prompt
   - `"foo"`, `"4 8"`, `"defer-minor defer-minor"` → exit 1, stderr starts `rl:`, fake setup not run
 - [ ] **Step 2: Run it; expect failures** (default 4, `defer-minor` rejected).
-- [ ] **Step 3: Implement** in the bash block: `for arg in $ARGUMENTS` (via a variable), accept at most one whole number and at most one `defer-minor`, else `echo "rl: ..." >&2; exit 1`; default 5; build `prompt` and pass it as the last argument to setup. Update `argument-hint` to `"[MAX_ITERATIONS] [defer-minor]"`, the `description` to "...until a round brings nothing worth fixing", and the CRITICAL RULE to: a full round brought no findings marked FIX.
+- [ ] **Step 3: Implement** in the bash block: capture `$ARGUMENTS` through a quoted heredoc (keeps quotes and `$(...)` literal), split with `for arg in $(printf '%s' "$args")` under `set -o noglob` (an unquoted `$args` does not split in zsh; turn noglob off after the loop, the plugin lookup globs), accept at most one whole number ≥ 1 without leading zeros (ralph-loop reads 0 as unlimited, leading zeros as octal) and at most one `defer-minor`, else `echo "rl: ..." >&2; exit 1`; default 5; build `prompt` and pass it as the last argument to setup. Update `argument-hint` to `"[MAX_ITERATIONS] [defer-minor]"`, the `description` to "...until a round brings nothing worth fixing", and the CRITICAL RULE to: a full round brought no findings marked FIX.
 - [ ] **Step 4: Run the test; expect all pass.**
 - [ ] **Step 5: Commit** `feat: add defer-minor option and default 5 rounds to /rl`
 
